@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bitmap-meri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<button type="button" id="burger" aria-label="Salvestatud versioonid" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+<aside id="menu" hidden aria-label="Salvestatud versioonid">
+  <div class="mh"><h2>Versioonid</h2><button type="button" id="mclose" aria-label="Sulge">✕</button></div>
+  <p class="mnote" id="mnote">Laadin versioone…</p>
+  <form id="saveForm"><input id="pname" type="text" maxlength="60" placeholder="Versiooni nimi" aria-label="Versiooni nimi" autocomplete="off"><button type="submit">Salvesta praegused seaded</button></form>
+  <p class="merr" id="merr" role="status"></p>
+  <ul id="plist"></ul>
+</aside>
+<main class="band">
+  <h1>Bitmap-meri</h1>
+  <p class="lead">Merepind kahevärvilisel ruudustikul, vaade merelt randa. Lained liiguvad eemale ranna poole, ranna taga on öised mäed. Iga sekundi alguses alustab lähedalt üks pehme lainelöök. Varjund tekib ainult valgete ruutude tihedusest.</p>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Ruudu suurus"><span>Ruut</span>
+      <button type="button" data-cell="auto">Kell · tund = px</button>
+      <button type="button" data-cell="16">16 px</button>
+      <button type="button" data-cell="8">8 px</button>
+      <button type="button" data-cell="4">4 px</button>
+    </div>
+    <div class="seg" role="group" aria-label="Kuju"><span>Kuju</span>
+      <button type="button" data-shape="sq">Ruut</button>
+      <button type="button" data-shape="dot">Ring</button>
+      <button type="button" data-shape="x">X</button>
+      <button type="button" data-shape="dia">Romb</button>
+      <button type="button" id="shauto" aria-pressed="false">Veerandtunniti</button>
+    </div>
+    <div class="seg" role="group" aria-label="Dither"><span>Dither</span>
+      <button type="button" data-dither="bayer">Muster</button>
+      <button type="button" data-dither="noise">Müra</button>
+    </div>
+    <label class="sl" for="spd">Laine rütm <input id="spd" type="range" min="3" max="14" step="1"><output id="sout"></output></label>
+    <button type="button" id="persp" aria-pressed="true">Perspektiiv</button>
+    <button type="button" id="hdrops" aria-pressed="false">Tunni tilgad (ekraan 1)</button>
+    <div class="seg" role="group" aria-label="Kuupäev tunni sulpsus, ekraan 1"><span>Kuupäev (ekraan 1)</span>
+      <button type="button" data-date="off">Väljas</button>
+      <button type="button" data-date="kiri">Kiri</button>
+      <button type="button" data-date="rongad">Rõngad</button>
+      <button type="button" data-date="pritsmed">Pritsmed</button>
+    </div>
+    <button type="button" id="splashnow">Sulps kohe</button>
+    <div class="seg" role="group" aria-label="Kuupäev ekraanil 3"><span>Kuupäev (ekraan 3)</span>
+      <button type="button" data-dm="impact">Põrkes</button>
+      <button type="button" data-dm="sticks">Pulgad</button>
+      <button type="button" data-dm="off">Väljas</button>
+    </div>
+    <button type="button" id="airl" aria-pressed="true">Valged õhujooned</button>
+    <input type="color" id="dcol" value="#ffb347" aria-label="Kuupäeva pulkade värv">
+    <label class="sl" for="dspd">Pulga sõit <input id="dspd" type="range" min="1" max="10" step="1"><output id="dsout"></output></label>
+    <button type="button" id="pulse" aria-pressed="true">Sekundi pulss</button>
+    <label class="sl" for="pslow">Löögi aeglus <input id="pslow" type="range" min="1" max="5" step="0.5"><output id="psout"></output></label>
+    <button type="button" id="swlock" aria-pressed="false">Lained sekundis</button>
+    <button type="button" id="foil" aria-pressed="true">Foolium</button>
+    <label class="sl" for="fk">Fooliumi tugevus <input id="fk" type="range" min="2" max="40" step="1"><output id="fout"></output></label>
+    <div class="seg" role="group" aria-label="Tume värv"><span>Tume värv</span>
+      <button type="button" class="sw" data-col="#000000" style="--c:#000000" aria-label="Must"></button>
+      <button type="button" class="sw" data-col="#0b2a4a" style="--c:#0b2a4a" aria-label="Tume meresinine"></button>
+      <button type="button" class="sw" data-col="#0a1430" style="--c:#0a1430" aria-label="Öösinine"></button>
+      <button type="button" class="sw" data-col="#06323a" style="--c:#06323a" aria-label="Tume petrool"></button>
+      <input type="color" id="colpick" aria-label="Vali oma värv">
+    </div>
+    <div class="seg" role="group" aria-label="Taevas"><span>Taevas</span>
+      <button type="button" data-sky="black">Must</button>
+      <button type="button" data-sky="same">Sama värv</button>
+    </div>
+    <button type="button" id="pause" aria-pressed="false">Paus</button>
+  </div>
+  <div class="ctl" id="timeRow">
+    <div class="seg" role="group" aria-label="Aja kiirus, kõik ekraanid"><span>Aja kiirus</span>
+      <button type="button" data-sp="1">1×</button>
+      <button type="button" data-sp="10">10×</button>
+      <button type="button" data-sp="60">60×</button>
+      <button type="button" data-sp="120">120× (1 h = 30 s)</button>
+    </div>
+    <button type="button" id="realtime">Päris aeg</button>
+    <button type="button" id="setT" aria-pressed="false">Määra kell</button>
+    <button type="button" id="toHour">Kohe täistunnile</button>
+    <button type="button" id="toQ">Kohe veerandile</button>
+    <button type="button" id="setD" aria-pressed="false">Määra kuupäev</button>
+    <input type="date" id="dpick" aria-label="Kuupäev" hidden>
+    <span class="seg" id="tset" hidden>
+      <input type="time" id="tpick" step="1" aria-label="Kellaaeg">
+      <label class="sl" for="hsl">Tund <input id="hsl" type="range" min="0" max="23" step="1"><output id="hout"></output></label>
+    </span>
+    <button type="button" id="soft" aria-pressed="true">Pehmed servad</button>
+    <button type="button" id="hd3" aria-pressed="false">Kuupäeva tilgad (ekraan 3)</button>
+    <span class="tinfo" id="simclock"></span>
+  </div>
+  <div class="ctl" id="tripRow">
+    <button type="button" id="trip" aria-pressed="false">Trip</button>
+    <div class="seg" role="group" aria-label="Tripi värvid"><span>Värvid</span>
+      <button type="button" data-tm="two">2 värvi</button>
+      <button type="button" data-tm="rainbow">Vikerkaar</button>
+    </div>
+    <button type="button" id="boom">Löök nüüd</button>
+    <span class="tinfo" id="tinfo" aria-live="off"></span>
+  </div>
+  <section class="scr" data-k="ekraan">
+    <p class="lab"><b>Ekraan 1 · sekundid</b> · <span id="dims"></span> · <a href="#ekraan">ava 1024×600</a></p>
+    <canvas id="c" width="1024" height="600" aria-label="Ekraan 1: meri, iga sekund üks lainelöök"></canvas>
+  </section>
+  <section class="scr" data-k="ekraan2">
+    <p class="lab"><b>Ekraan 2 · minutid</b> · iga minuti alguses kukub keskele kivi, lainering levib minuti jooksul välja · <a href="#ekraan2">ava 1024×600</a></p>
+    <canvas id="c2" width="1024" height="600" aria-label="Ekraan 2: veering, iga minut uus kivi keskel"></canvas>
+  </section>
+  <section class="scr" data-k="ekraan3">
+    <p class="lab"><b>Ekraan 3 · tunnid</b> · tilk kukub terve tunni, iga veerandtund puhub tuul, tunni vahetusel põrge veepinnale · <a href="#ekraan3">ava 1024×600</a></p>
+    <canvas id="c3" width="1024" height="600" aria-label="Ekraan 3: kukkuv veetilk, lõpus põrge veepinnale"></canvas>
+  </section>
+</main>
+<!-- Tavalised skriptid (mitte moodulid), et leht töötaks ka file:// kaudu Raspberry Pi peal. Järjekord on oluline. -->
+<script src="js/seaded.js"></script>
+<script src="js/abi.js"></script>
+<script src="js/varvid.js"></script>
+<script src="js/ekraan1.js"></script>
+<script src="js/ekraan2.js"></script>
+<script src="js/ekraan3.js"></script>
+<script src="js/tsukkel.js"></script>
+<script src="js/nupud.js"></script>
+<script src="js/versioonid.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

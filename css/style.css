@@ -1,0 +1,56 @@
+:root{color-scheme:dark;--ink:#f2f2f2;--mute:#8a8a8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:var(--ink);font:15px/1.5 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px}
+.lead{margin:0 0 22px;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:0 0 18px}
+.seg{display:flex;gap:4px;align-items:center;color:var(--mute);font-size:14px}
+.seg>span{margin-right:6px}
+button{font:600 14px "Space Grotesk",sans-serif;min-height:44px;padding:0 14px;border:1px solid #444;background:#000;color:#fff;cursor:pointer;border-radius:0}
+button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+label.sl{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px}
+label.sl input{width:140px;accent-color:#fff;height:44px}
+label.sl output{color:#fff;min-width:4ch;text-align:right}
+.sw{width:44px;min-width:44px;padding:0;position:relative}
+.sw::after{content:"";position:absolute;inset:9px;background:var(--c);box-shadow:0 0 0 1px #555}
+.tinfo{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+#tripRow,#timeRow{padding-top:14px;border-top:1px solid #222}
+button:disabled{opacity:.35;cursor:default}
+[hidden]{display:none!important}
+input[type=time],input[type=date]{font:600 14px "Space Grotesk",sans-serif;height:44px;padding:0 10px;border:1px solid #444;background:#000;color:#fff;color-scheme:dark}
+input[type=color]{width:44px;height:44px;padding:2px;border:1px solid #444;background:#000;cursor:pointer}
+.info{color:var(--mute);font-size:13px;margin:10px 0 0}
+.info a{color:#fff}
+.scr{margin:0 0 34px}
+.lab{color:var(--mute);font-size:13px;margin:0 0 8px}
+.lab b{color:var(--ink);font-weight:600}
+.lab a{color:#fff}
+canvas{display:block;width:100%;aspect-ratio:1024/600;image-rendering:pixelated;box-shadow:0 0 0 1px #333;background:#000}
+body[data-v]{overflow:hidden;cursor:none}
+#burger{position:fixed;top:16px;right:16px;z-index:20;width:48px;height:48px;padding:12px 11px;display:flex;flex-direction:column;justify-content:space-between;background:#000;border:1px solid #555}
+#burger span{display:block;height:3px;background:#fff}
+#burger[aria-expanded=true]{border-color:#fff}
+#menu{position:fixed;top:76px;right:16px;z-index:20;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 96px);overflow:auto;background:#000;border:1px solid #fff;padding:16px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}
+.mh h2{font-size:20px;margin:0}
+#mclose{min-width:44px;padding:0}
+.mnote{color:var(--mute);font-size:13px;margin:0 0 12px}
+#saveForm{display:flex;gap:6px;margin:0 0 6px}
+#saveForm input{flex:1;min-width:0;font:16px "Space Grotesk",sans-serif;height:44px;padding:0 10px;border:1px solid #555;background:#000;color:#fff}
+#saveForm input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.merr{color:#ffb347;font-size:13px;margin:0 0 8px;min-height:1em}
+#plist{list-style:none;margin:0;padding:0}
+#plist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;border-top:1px solid #222;padding:8px 0}
+#plist .pick{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-color:#333}
+#plist .pick small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+#plist li.on .pick{border-color:#fff}
+#plist li input{font:16px "Space Grotesk",sans-serif;height:44px;padding:0 10px;border:1px solid #555;background:#000;color:#fff;min-width:0}
+#plist .empty{display:block;color:var(--mute);font-size:14px;border:0}
+body[data-v] #burger,body[data-v] #menu{display:none!important}
+body[data-v] .band{padding:0;max-width:none}
+body[data-v] h1,body[data-v] .lead,body[data-v] .ctl,body[data-v] .info,body[data-v] .lab{display:none}
+body[data-v=ekraan] .scr:not([data-k=ekraan]),body[data-v=ekraan2] .scr:not([data-k=ekraan2]),body[data-v=ekraan3] .scr:not([data-k=ekraan3]){display:none}
+body[data-v] .scr{margin:0}
+body[data-v] canvas{width:100vw;height:100vh;aspect-ratio:auto;box-shadow:none}
