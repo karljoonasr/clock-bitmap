@@ -5,7 +5,7 @@ const W=1024,H=600,TAU=Math.PI*2,R2=Math.SQRT2;
 
 // --- Kasutaja seaded (salvestuvad localStorage'i) ---
 // vaikimisi seaded: teie valitud versioon (9.12.2026)
-let shapeAuto=true,swLock=false,pulseSlow=1,airLines=true,dateDur=4,dateCol='#ffffff',dm3='impact',shape='sq',cellAuto=false,cell=4,dither='bayer',period=6,paused=false,pulse=true,foil=true,foilK=5,persp=true,dark='#000000',sky='same',trip=false,tripMode='two',speed=1,soft=false,hourDrops=true,dateMode='off',hd3=true;
+let shapeAuto=true,swLock=false,pulseSlow=1,airLines=true,dateDur=4,dateCol='#ffffff',dm3='impact',shape='sq',cellAuto=false,cell=8,dither='bayer',period=6,paused=false,pulse=true,foil=true,foilK=5,persp=true,dark='#000000',sky='same',trip=false,tripMode='two',speed=1,soft=false,hourDrops=true,dateMode='off',hd3=true;
 function applySet(s){
   if(!s||typeof s!=='object')return;
   const B=(k,f)=>{if(typeof s[k]==='boolean')f(s[k]);};
@@ -21,8 +21,8 @@ function applySet(s){
   O('dateMode',['off','kiri','rongad','pritsmed'],v=>dateMode=v);B('hd3',v=>hd3=v);
 }
 const settingsNow=()=>({cell,cellAuto,shape,dm3,dateCol,dateDur,airLines,pulseSlow,swLock,shapeAuto,dither,period,pulse,foil,foilK,persp,dark,sky,trip,tripMode,soft,hourDrops,dateMode,hd3});
-try{applySet(JSON.parse(localStorage.getItem('bitmapMeri')||'null'));}catch(e){}
-const save=()=>{try{localStorage.setItem('bitmapMeri',JSON.stringify(settingsNow()))}catch(e){}};
+try{applySet(JSON.parse(localStorage.getItem('bitmapMeri_v2')||'null'));}catch(e){}
+const save=()=>{try{localStorage.setItem('bitmapMeri_v2',JSON.stringify(settingsNow()))}catch(e){}};
 
 // --- Kell: ruudu suurus = tund ---
 const hourPx=ms=>{const h=new Date(ms).getHours();return h===0?24:h;};
