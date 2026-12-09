@@ -4,7 +4,8 @@
 const W=1024,H=600,TAU=Math.PI*2,R2=Math.SQRT2;
 
 // --- Kasutaja seaded (salvestuvad localStorage'i) ---
-let shapeAuto=false,swLock=false,pulseSlow=1,airLines=true,dateDur=4,dateCol='#ffb347',dm3='off',shape='sq',cellAuto=false,cell=8,dither='bayer',period=8,paused=false,pulse=true,foil=true,foilK=12,persp=true,dark='#0b2a4a',sky='black',trip=false,tripMode='rainbow',speed=1,soft=true,hourDrops=false,dateMode='kiri',hd3=true;
+// vaikimisi seaded: teie valitud versioon (9.12.2026)
+let shapeAuto=true,swLock=false,pulseSlow=1,airLines=true,dateDur=4,dateCol='#ffffff',dm3='impact',shape='sq',cellAuto=false,cell=4,dither='bayer',period=6,paused=false,pulse=true,foil=true,foilK=5,persp=true,dark='#000000',sky='same',trip=false,tripMode='two',speed=1,soft=false,hourDrops=true,dateMode='off',hd3=true;
 function applySet(s){
   if(!s||typeof s!=='object')return;
   const B=(k,f)=>{if(typeof s[k]==='boolean')f(s[k]);};
