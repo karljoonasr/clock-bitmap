@@ -267,10 +267,118 @@ function hourDrop(now){
 
 // --- Kaader ---
 let foamK=0;
+// --- Kiire joonistamine ---
+// Ruutude asetus ei muutu kaadrist kaadrisse, seega arvutatakse see üks kord (ja uuesti, kui
+// ruudu suurus või dither muutub). Iga kaader ainult värvib ruudud uuesti. Pilt on sama mis square()-ga.
+let tiles=null,tilesKey='';
+function buildTiles(NEAR){
+  const L=[];
+  function split(x,y,w,hh){
+    const sz=Math.max(w,hh),cx=Math.min(x+w/2,W),cy=Math.min(y+hh/2,H),e=cy-HOR;
+    const want=cy<YSH+2?3:NEAR*Math.pow(e/EMAX,1.3),allSky=y+hh<=SKYTOP;
+    if(!allSky&&sz>2&&sz>want*1.2){
+      const w1=w>>1,w2=w-w1,h1=hh>>1,h2=hh-h1;
+      split(x,y,w1,h1);if(x+w1<W)split(x+w1,y,w2,h1);
+      if(y+h1<H){split(x,y+h1,w1,h2);if(x+w1<W)split(x+w1,y+h1,w2,h2);}
+      return;
+    }
+    const qx=(x/w)|0,qy=(y/hh)|0,th=dither==='bayer'?B8[(qy&7)*8+(qx&7)]:hash(qx+w*4096,qy);
+    const t={x,y,w,h:hh,x2:Math.min(x+w,W),y2:Math.min(y+hh,H),cx,cy,th,kind:0,on:false,act:null};
+    if(allSky)t.kind=0;                                  // taevas
+    else if(cy<YBT+1){                                   // mäed: ei muutu, sees/väljas on teada
+      const ix=Math.min(W,Math.max(0,cx|0));let v=-1;
+      for(let r=2;r>=0;r--){const R=RIDGE[r];if(cy>=R.y[ix]){
+        const d=cy-R.y[ix],sl=R.y[Math.min(W,ix+4)]-R.y[Math.max(0,ix-4)];
+        v=R.v+(d<2.5?.38:0)+Math.max(-.02,Math.min(.04,-sl*.006))+.03*Math.min(1,d/45);
+        break;}}
+      if(v<0)t.kind=0;else{t.kind=1;t.on=v>th;}
+    }
+    else if(cy<YSH+7){                                   // rand ja vahujoon: piir liigub, arvutatakse iga kaader
+      t.kind=2;t.vb=.04+.08*((cy-YBT)/(YSH-YBT))**2+.03*(vnoise(cx/9)-.5);
+      t.Zr=HC*F/e-Z0;t.X=HC*(cx-W/2)/e;t.jx=HC/e;t.jz=HC*F/(e*e);
+      t.haze=e<6?0:e>70?1:((e-6)/64)**2*(3-2*(e-6)/64);
+    }
+    else{                                                // meri: lainete osa, mis ei muutu, arvutatakse ette
+      t.kind=3;
+      const Zr=HC*F/e-Z0,X=HC*(cx-W/2)/e,jx=HC/e,jz=HC*F/(e*e);
+      t.Zr=Zr;t.X=X;t.jx=jx;t.jz=jz;
+      t.haze=e<6?0:e>70?1:((e-6)/64)**2*(3-2*(e-6)/64);
+      t.act=[];
+      for(let j=0;j<swells.length;j++){const w=swells[j];
+        const lod=lodOf(w.L/Math.hypot(w.dx*jx,w.dz*jz));
+        if(lod>0)t.act.push(j,w.amp*lod,w.k*(X*w.dx+Zr*w.dz));}
+    }
+    L.push(t);
+  }
+  for(let y=0;y<H;y+=NEAR)for(let x=0;x<W;x+=NEAR)split(x,y,NEAR,NEAR);
+  staticRows=H;for(const t of L)if(t.kind>=2&&t.y<staticRows)staticRows=t.y;   // read 0..staticRows on ainult taevas ja mäed
+  staticKey='';
+  return L;
+}
+const HMEAN=ampSum*MEAN,ph=new Float64Array(swells.length);
+let staticKey='',staticBuf=null,staticRows=0;
+function paintTile(t,col,sqShape){
+  const x=t.x,y=t.y,x2=t.x2,y2=t.y2;
+  if(t.w===2&&t.h===2&&x2-x===2&&y2-y===2){const i=y*W+x;buf[i]=buf[i+1]=buf[i+W]=buf[i+W+1]=col;return;}
+  const offC=sqShape||t.w<3||t.h<3||(t.kind===0&&y+t.h<=SKYTOP)?col:shade(false,t.cx,t.cy);
+  if(offC===col){for(let yy=y;yy<y2;yy++)buf.fill(col,yy*W+x,yy*W+x2);return;}
+  const m=shapeMask(t.w,t.h);let k=0;
+  for(let yy=y;yy<y2;yy++){k=(yy-y)*t.w;
+    for(let xx=x;xx<x2;xx++,k++)buf[yy*W+xx]=m[k]?col:offC;}
+}
+const masks={sq:[],dot:[],x:[],dia:[]};
+function shapeMask(w,h){                                  // kuju mask ühe ruudu jaoks, tehakse korra
+  const key=w*64+h,ms=masks[shape];let m=ms[key];if(m)return m;
+  m=ms[key]=new Uint8Array(w*h);
+  for(let yy=0;yy<h;yy++){const v=(yy+.5)/h*2-1;for(let xx=0;xx<w;xx++)m[yy*w+xx]=inShape((xx+.5)/w*2-1,v)?1:0;}
+  return m;
+}
+function seaFast(t){
+  let h=HMEAN;const a=t.act;
+  for(let k=0;k<a.length;k+=3){const s=.5+.5*Math.sin(a[k+2]-ph[a[k]]);h+=a[k+1]*((s*s*1.15-.15)-MEAN);}
+  let v=h/ampSum;const Z=t.Zr,jz=t.jz;
+  for(let j=0;j<pc.length;j++){
+    const u=Z-pc[j],sg=u>0?sf:sb;
+    if(u<-4*sg||u>4*sg)continue;
+    const pl=Math.min(1,Math.max(0,(sg/jz-2)/8));
+    if(pl>0)v+=pl*PULSE_AMP*Math.exp(-(u*u)/(2*sg*sg));
+  }
+  return Math.min(1,Math.max(0,v*1.05+(trip?vBoost:0)));
+}
 function drawPersp(now){
   foamK=0;for(const c0 of pc){const u=ZSH-c0;foamK+=Math.exp(-(u*u)/(2*sb*sb));}foamK=Math.min(1,foamK);
-  const NEAR=nearSize();
-  for(let y=0;y<H;y+=NEAR)for(let x=0;x<W;x+=NEAR)square(x,y,NEAR,NEAR,NEAR);
+  const NEAR=nearSize(),key=NEAR+dither;
+  if(key!==tilesKey){tilesKey=key;tiles=buildTiles(NEAR);}
+  for(let j=0;j<swells.length;j++)ph[j]=om*swells[j].s*simT;
+  const sqShape=shape==='sq';
+  // taevas ja mäed ei muutu (kui Trip on väljas): need joonistatakse korra ja kopeeritakse iga kaader
+  const skey=tilesKey+shape+D32+SKY32;
+  const useStatic=!trip;
+  if(useStatic&&skey!==staticKey){staticKey=skey;
+    for(const t of tiles)if(t.kind<2)paintTile(t,t.kind===0?skyCol(t.cx,t.cy):t.on?shade(true,t.cx,t.cy*40):D32,sqShape);
+    staticBuf=buf.slice(0,staticRows*W);}
+  if(useStatic)buf.set(staticBuf);
+  for(let n=0;n<tiles.length;n++){
+    const t=tiles[n];
+    let col;const cx=t.cx,cy=t.cy;
+    if(t.kind<2&&useStatic&&t.y2<=staticRows&&!(t.on&&fk))continue;   // juba staatilises kihis
+    if(t.kind===0)col=skyCol(cx,cy);
+    else if(t.kind===1)col=t.on?shade(true,cx,cy*40):(trip?shade(false,cx,cy*40):D32);
+    else if(t.kind===2){
+      const shoreY=YSH+2*Math.sin(cx/40+simT*.8)-3*foamK;
+      if(cy<shoreY)col=shade(t.vb>t.th,cx,cy*40);
+      else if(cy<shoreY+5)col=shade(.5+.45*foamK>t.th,cx,ZSH);
+      else{let v=sea(t.X,t.Zr,t.jx,t.jz);v=HAZE+(v-HAZE)*t.haze;
+        if(dateMode==='kiri'){const dw=dateOnWater(t.X,t.Zr);if(dw>0)v+=(1-v)*dw*.95;}
+        col=shade(v>t.th,t.X,t.Zr);}
+    }
+    else{
+      let v=swLock?sea(t.X,t.Zr,t.jx,t.jz):seaFast(t);v=HAZE+(v-HAZE)*t.haze;
+      if(dateMode==='kiri'){const dw=dateOnWater(t.X,t.Zr);if(dw>0)v+=(1-v)*dw*.95;}
+      col=shade(v>t.th,t.X,t.Zr);
+    }
+    paintTile(t,col,sqShape);
+  }
   hourDrop(now);
   g.putImageData(imgF,0,0);
 }
