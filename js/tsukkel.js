@@ -43,7 +43,7 @@ function frame(now){
   if(v==='ekraan2'||!v&&vis.c2){drawScreen2();if(trip)glow(g2,c2);}
   if(v==='ekraan3'||!v&&vis.c3){drawScreen3(now,dtw);if(trip)glow(g3,c3);}
   const cost=performance.now()-t0;
-  nextAt=cost>20?now+cost*2:0;
+  nextAt=(!v&&cost>20)?now+cost*2:0;   // täisekraanil (#ekraan…) ei jäeta kaadreid vahele
   if(now-lastInfo>250){lastInfo=now;if(trip)tinfo();
     const dd=new Date(clockMs);document.getElementById('simclock').textContent='Kell '+[dd.getHours(),dd.getMinutes(),dd.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');syncSet(false);}
   requestAnimationFrame(frame);
