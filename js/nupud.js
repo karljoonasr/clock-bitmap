@@ -25,6 +25,9 @@ const ui=()=>{
   spBtns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.sp===speed)));
   softBtn.setAttribute('aria-pressed',String(soft));
   document.getElementById('hd3').setAttribute('aria-pressed',String(hd3));
+  document.getElementById('fall3').setAttribute('aria-pressed',String(fall3));
+  document.getElementById('endFast').setAttribute('aria-pressed',String(endFast));
+  {const si=document.getElementById('slo');si.value=slowmo;document.getElementById('slout').textContent=slowmo===1?'väljas':slowmo+'×';}
   dmBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dm===dm3)));dcolIn.value=dateCol;dcolIn.disabled=dm3==='off';
   airBtn.setAttribute('aria-pressed',String(airLines));
   lockBtn.setAttribute('aria-pressed',String(swLock));shAutoBtn.setAttribute('aria-pressed',String(shapeAuto));
@@ -71,6 +74,9 @@ spBtns.forEach(b=>b.addEventListener('click',()=>{
 softBtn.addEventListener('click',()=>{soft=!soft;ui();save();});
 const hd3Btn=document.getElementById('hd3');
 hd3Btn.addEventListener('click',()=>{hd3=!hd3;ui();save();});
+document.getElementById('fall3').addEventListener('click',()=>{fall3=!fall3;ui();save();});
+document.getElementById('endFast').addEventListener('click',()=>{endFast=!endFast;ui();save();});
+document.getElementById('slo').addEventListener('input',e=>{slowmo=+e.target.value;ui();save();});
 hdBtn.addEventListener('click',()=>{hourDrops=!hourDrops;ui();save();});
 const dateBtns=document.querySelectorAll('[data-date]');
 dateBtns.forEach(b=>b.addEventListener('click',()=>{dateMode=b.dataset.date;ui();save();}));

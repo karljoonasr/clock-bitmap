@@ -27,20 +27,21 @@ const hueOf=m=>(m*137.508+290)%360;
 
 // --- Ruudu kuju (ruut, ring, X, romb) ---
 const inShape=(u,v)=>shape==='dia'?Math.abs(u)+Math.abs(v)<=1:shape==='dot'?u*u+v*v<=.8:Math.abs(u)<=.86&&Math.abs(v)<=.86&&(Math.abs(u-v)<.45||Math.abs(u+v)<.45);
-let shapeTile=null,shapeKey='';
+// Ruutude vahele joonistatakse tume värv: mustriruut on väljaspool kuju tumedat värvi ja kuju sees läbipaistev.
+// Muster tehakse ainult siis, kui kuju, ruudu suurus või tume värv muutub (töötab ka läbipaistmatul lõuendil).
+let shapeTile=null,shapeKey='';const shapePat=new Map();
 function applyShape(ctx){
   if(shape==='sq'||cell<3)return;
-  if(shapeKey!==shape+cell){
-    shapeKey=shape+cell;shapeTile=document.createElement('canvas');shapeTile.width=shapeTile.height=cell;
-    const tg=shapeTile.getContext('2d'),id=tg.createImageData(cell,cell);
-    for(let y=0;y<cell;y++)for(let x=0;x<cell;x++)if(inShape((x+.5)/cell*2-1,(y+.5)/cell*2-1))id.data[(y*cell+x)*4+3]=255;
+  const bg=trip?TD32:D32,key=shape+cell+'/'+bg;
+  if(shapeKey!==key){
+    shapeKey=key;shapePat.clear();shapeTile=document.createElement('canvas');shapeTile.width=shapeTile.height=cell;
+    const tg=shapeTile.getContext('2d'),id=tg.createImageData(cell,cell),d=id.data;
+    for(let y=0;y<cell;y++)for(let x=0;x<cell;x++)if(!inShape((x+.5)/cell*2-1,(y+.5)/cell*2-1)){
+      const o=(y*cell+x)*4;d[o]=bg&255;d[o+1]=(bg>>>8)&255;d[o+2]=(bg>>>16)&255;d[o+3]=255;}
     tg.putImageData(id,0,0);
   }
-  const bg=trip?TD32:D32;
-  ctx.save();
-  ctx.globalCompositeOperation='destination-in';ctx.fillStyle=ctx.createPattern(shapeTile,'repeat');ctx.fillRect(0,0,W,H);
-  ctx.globalCompositeOperation='destination-over';ctx.fillStyle=`rgb(${bg&255},${(bg>>>8)&255},${(bg>>>16)&255})`;ctx.fillRect(0,0,W,H);
-  ctx.restore();
+  let pat=shapePat.get(ctx);if(!pat){pat=ctx.createPattern(shapeTile,'repeat');shapePat.set(ctx,pat);}
+  ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);
 }
 
 // --- Ruudustik ---

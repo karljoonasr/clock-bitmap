@@ -1,6 +1,6 @@
 // Ekraan 2 · minutid: kivi kukub keskele, lainering levib minuti jooksul.
 
-const c2=document.getElementById('c2'),g2=c2.getContext('2d');
+const c2=document.getElementById('c2'),g2=c2.getContext('2d',{alpha:false});   // läbipaistmatu lõuend on kiirem
 const off2=document.createElement('canvas'),og2=off2.getContext('2d');
 let img2=null,i2c=0,i2r=0;
 const RC=11;
@@ -23,6 +23,7 @@ function rings(px,py,t){
 // Sama arvutus mis rings(), aga kõik, mis ei muutu (kaugus keskelt), arvutatakse ette ja väikesed
 // virvendused tulevad rea- ja veerutabelitest. Nii on iga ruudu kohta palju vähem siinuseid.
 let g2key='',G2=null;
+const RT_S=8,RT_N=Math.ceil(Math.hypot(W/2+20,H/2+20)*RT_S)+2,RT=new Float64Array(RT_N+2);
 function grid2(cols2,rows2){
   const key=cols2+'x'+rows2+'@'+cell;if(key===g2key)return G2;g2key=key;
   const n=cols2*rows2,dl=cell*.75,R=[new Float32Array(n),new Float32Array(n)],A=[new Float32Array(n),new Float32Array(n)];
@@ -35,7 +36,7 @@ function grid2(cols2,rows2){
 function drawScreen2(){
   const cols2=Math.ceil(W/cell),rows2=Math.ceil(H/cell);
   if(!img2||i2c!==cols2||i2r!==rows2){i2c=cols2;i2r=rows2;img2=og2.createImageData(cols2,rows2);off2.width=cols2;off2.height=rows2;}
-  const t=(clockMs%60000)/1000,d=img2.data,dl=cell*.75,G=grid2(cols2,rows2);
+  const t=(clockMs%60000)/1000,d32=new Uint32Array(img2.data.buffer),dl=cell*.75,G=grid2(cols2,rows2);
   // virvenduste tabelid: sin(a+b)=sin a·cos b+cos a·sin b
   for(let s=0;s<2;s++){const C=G.cx[s],Rw=G.ry[s];
     for(let x=0;x<cols2;x++){const px=(x+.5)*cell-s*dl;C[0][x]=Math.sin(px/41+simT*.8);C[1][x]=Math.sin(px/23);C[2][x]=Math.cos(px/23);C[3][x]=Math.sin(px/17);C[4][x]=Math.cos(px/17);}
@@ -45,13 +46,19 @@ function drawScreen2(){
   const tr=[];
   for(const tt of [t,t+60]){const sg=18+2.6*tt;tr.push(6+RC*tt,TAU/(20+.85*tt),sg,.7*sg,3.53*sg,1/(2*sg*sg),Math.exp(-tt/55));}
   const spl=t<1.5,sk=spl?1.2*Math.exp(-t/.35):0,sr=12+40*t,sinv=1/(2*sr*sr);
-  const hAt=(s,i,x,y)=>{
-    const r=G.R[s][i],C=G.cx[s],Rw=G.ry[s];let h=0;
+  // lainerongid ja kivi plärts sõltuvad ainult kaugusest keskelt: arvutatakse kord kaadris tabelisse
+  // (iga 1/8 px tagant) ja iga ruut loeb sealt, selle asemel et iga ruudu jaoks exp ja sin arvutada
+  for(let n=0;n<=RT_N;n++){const r=n/RT_S;let h=0;
     for(let k=0;k<14;k+=7){const u=r-tr[k],uc=u+tr[k+3];if(uc>tr[k+4]||uc<-tr[k+4])continue;
       const env=Math.exp(-(uc*uc)*tr[k+5]);if(env<.002)continue;
-      h+=tr[k+6]*G.A[s][i]*env*Math.sin(tr[k+1]*u);}
-    h+=.09*C[0][x]*Rw[0][y]+.05*(C[1][x]*Rw[1][y]+C[2][x]*Rw[2][y])+.04*(C[3][x]*Rw[3][y]+C[4][x]*Rw[4][y]);
+      h+=tr[k+6]*env*Math.sin(tr[k+1]*u);}
+    h/=Math.sqrt(1+r/250);
     if(spl)h+=sk*Math.exp(-(r*r)*sinv);
+    RT[n]=h;}
+  const hAt=(s,i,x,y)=>{
+    const C=G.cx[s],Rw=G.ry[s],q=G.R[s][i]*RT_S,n=q|0;
+    let h=RT[n]+(RT[n+1]-RT[n])*(q-n);
+    h+=.09*C[0][x]*Rw[0][y]+.05*(C[1][x]*Rw[1][y]+C[2][x]*Rw[2][y])+.04*(C[3][x]*Rw[3][y]+C[4][x]*Rw[4][y]);
     return h;
   };
   const k12=1.6*12/cell,vb=trip?vBoost:0,bay=dither==='bayer';
@@ -63,7 +70,7 @@ function drawScreen2(){
       v=Math.min(1,Math.max(0,v+vb));
       const th=bay?B8[(y&7)*8+(x&7)]:noise[i%noise.length];
       const col=shade(v>th,(x+.5)*cell-(y+.5)*cell,(G.R[0][i]-6-RC*t)+lead);
-      const o=i*4;d[o]=col&255;d[o+1]=(col>>>8)&255;d[o+2]=(col>>>16)&255;d[o+3]=255;
+      d32[i]=col;
     }
   }
   og2.putImageData(img2,0,0);

@@ -44,3 +44,5 @@ Kopeeri `index.html` koos kaustadega `css/` ja `js/` SD-kaardi `bootfs` kettale 
 ```
 chromium-browser --kiosk --noerrdialogs --disable-infobars "file:///boot/firmware/kell/index.html#ekraan" &
 ```
+
+DISPLAY=:0 chromium --kiosk https://karljoonasr.github.io/clock-bitmap/ekraan1/

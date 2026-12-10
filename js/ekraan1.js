@@ -1,7 +1,7 @@
 // Ekraan 1 · sekundid: meri, rand ja mäed, tunni tilgad ja kuupäev.
 
 // --- Lõuend ---
-const c=document.getElementById('c'),g=c.getContext('2d');
+const c=document.getElementById('c'),g=c.getContext('2d',{alpha:false});   // läbipaistmatu lõuend on kiirem
 const off=document.createElement('canvas'),og=off.getContext('2d');
 
 // --- Lained ---
@@ -271,19 +271,20 @@ let foamK=0;
 // Ruutude asetus ei muutu kaadrist kaadrisse, seega arvutatakse see üks kord (ja uuesti, kui
 // ruudu suurus või dither muutub). Iga kaader ainult värvib ruudud uuesti. Pilt on sama mis square()-ga.
 let tiles=null,tilesKey='';
+// väikseim ruut on 4 px (enne 2 px): umbes 4× vähem ruute horisondi, ranna ja mägede juures
 function buildTiles(NEAR){
   const L=[];
   function split(x,y,w,hh){
     const sz=Math.max(w,hh),cx=Math.min(x+w/2,W),cy=Math.min(y+hh/2,H),e=cy-HOR;
     const want=cy<YSH+2?3:NEAR*Math.pow(e/EMAX,1.3),allSky=y+hh<=SKYTOP;
-    if(!allSky&&sz>2&&sz>want*1.2){
+    if(!allSky&&sz>4&&sz>want*1.2){
       const w1=w>>1,w2=w-w1,h1=hh>>1,h2=hh-h1;
       split(x,y,w1,h1);if(x+w1<W)split(x+w1,y,w2,h1);
       if(y+h1<H){split(x,y+h1,w1,h2);if(x+w1<W)split(x+w1,y+h1,w2,h2);}
       return;
     }
     const qx=(x/w)|0,qy=(y/hh)|0,th=dither==='bayer'?B8[(qy&7)*8+(qx&7)]:hash(qx+w*4096,qy);
-    const t={x,y,w,h:hh,x2:Math.min(x+w,W),y2:Math.min(y+hh,H),cx,cy,th,kind:0,on:false,act:null};
+    const t={last:-1,x,y,w,h:hh,x2:Math.min(x+w,W),y2:Math.min(y+hh,H),cx,cy,th,kind:0,on:false,act:null};
     if(allSky)t.kind=0;                                  // taevas
     else if(cy<YBT+1){                                   // mäed: ei muutu, sees/väljas on teada
       const ix=Math.min(W,Math.max(0,cx|0));let v=-1;
@@ -312,19 +313,25 @@ function buildTiles(NEAR){
   }
   for(let y=0;y<H;y+=NEAR)for(let x=0;x<W;x+=NEAR)split(x,y,NEAR,NEAR);
   staticRows=H;for(const t of L)if(t.kind>=2&&t.y<staticRows)staticRows=t.y;   // read 0..staticRows on ainult taevas ja mäed
-  staticKey='';
+  paintKey='';
   return L;
 }
 const HMEAN=ampSum*MEAN,ph=new Float64Array(swells.length);
-let staticKey='',staticBuf=null,staticRows=0;
+let staticRows=0,paintKey='';
+// mere puhver: ruut joonistatakse sinna ainult siis, kui tema värv muutus. Iga kaader kopeeritakse see
+// pildile ja tilgad joonistatakse peale (nii ei jää tilkade jälgi merele).
+const sbuf=new Uint32Array(W*H);
+// siinus tabelist (4096 punkti, vahepealsed joonega): kiirem kui Math.sin, vahe on alla miljondiku
+const SN=4096,SINT=new Float64Array(SN+1);for(let i=0;i<=SN;i++)SINT[i]=Math.sin(i/SN*TAU);
+const fsin=x=>{let f=x/TAU;f-=Math.floor(f);const q=f*SN,n=q|0;return SINT[n]+(SINT[n+1]-SINT[n])*(q-n);};
 function paintTile(t,col,sqShape){
   const x=t.x,y=t.y,x2=t.x2,y2=t.y2;
-  if(t.w===2&&t.h===2&&x2-x===2&&y2-y===2){const i=y*W+x;buf[i]=buf[i+1]=buf[i+W]=buf[i+W+1]=col;return;}
+  if(t.w===2&&t.h===2&&x2-x===2&&y2-y===2){const i=y*W+x;sbuf[i]=sbuf[i+1]=sbuf[i+W]=sbuf[i+W+1]=col;return;}
   const offC=sqShape||t.w<3||t.h<3||(t.kind===0&&y+t.h<=SKYTOP)?col:shade(false,t.cx,t.cy);
-  if(offC===col){for(let yy=y;yy<y2;yy++)buf.fill(col,yy*W+x,yy*W+x2);return;}
+  if(offC===col){for(let yy=y;yy<y2;yy++)sbuf.fill(col,yy*W+x,yy*W+x2);return;}
   const m=shapeMask(t.w,t.h);let k=0;
   for(let yy=y;yy<y2;yy++){k=(yy-y)*t.w;
-    for(let xx=x;xx<x2;xx++,k++)buf[yy*W+xx]=m[k]?col:offC;}
+    for(let xx=x;xx<x2;xx++,k++)sbuf[yy*W+xx]=m[k]?col:offC;}
 }
 const masks={sq:[],dot:[],x:[],dia:[]};
 function shapeMask(w,h){                                  // kuju mask ühe ruudu jaoks, tehakse korra
@@ -335,7 +342,7 @@ function shapeMask(w,h){                                  // kuju mask ühe ruud
 }
 function seaFast(t){
   let h=HMEAN;const a=t.act;
-  for(let k=0;k<a.length;k+=3){const s=.5+.5*Math.sin(a[k+2]-ph[a[k]]);h+=a[k+1]*((s*s*1.15-.15)-MEAN);}
+  for(let k=0;k<a.length;k+=3){const s=.5+.5*fsin(a[k+2]-ph[a[k]]);h+=a[k+1]*((s*s*1.15-.15)-MEAN);}
   let v=h/ampSum;const Z=t.Zr,jz=t.jz;
   for(let j=0;j<pc.length;j++){
     const u=Z-pc[j],sg=u>0?sf:sb;
@@ -351,17 +358,13 @@ function drawPersp(now){
   if(key!==tilesKey){tilesKey=key;tiles=buildTiles(NEAR);}
   for(let j=0;j<swells.length;j++)ph[j]=om*swells[j].s*simT;
   const sqShape=shape==='sq';
-  // taevas ja mäed ei muutu (kui Trip on väljas): need joonistatakse korra ja kopeeritakse iga kaader
-  const skey=tilesKey+shape+D32+SKY32;
-  const useStatic=!trip;
-  if(useStatic&&skey!==staticKey){staticKey=skey;
-    for(const t of tiles)if(t.kind<2)paintTile(t,t.kind===0?skyCol(t.cx,t.cy):t.on?shade(true,t.cx,t.cy*40):D32,sqShape);
-    staticBuf=buf.slice(0,staticRows*W);}
-  if(useStatic)buf.set(staticBuf);
+  // kui kuju, tume värv, taevas või Trip muutub, joonistatakse kõik ruudud uuesti
+  const pk=tilesKey+shape+D32+'/'+SKY32+trip;
+  if(pk!==paintKey){paintKey=pk;for(const t of tiles)t.last=-1;}
   for(let n=0;n<tiles.length;n++){
     const t=tiles[n];
     let col;const cx=t.cx,cy=t.cy;
-    if(t.kind<2&&useStatic&&t.y2<=staticRows&&!(t.on&&fk))continue;   // juba staatilises kihis
+    if(t.kind<2&&!trip&&t.last!==-1&&!(t.on&&fk))continue;   // taevas ja mäed ei muutu
     if(t.kind===0)col=skyCol(cx,cy);
     else if(t.kind===1)col=t.on?shade(true,cx,cy*40):(trip?shade(false,cx,cy*40):D32);
     else if(t.kind===2){
@@ -377,8 +380,9 @@ function drawPersp(now){
       if(dateMode==='kiri'){const dw=dateOnWater(t.X,t.Zr);if(dw>0)v+=(1-v)*dw*.95;}
       col=shade(v>t.th,t.X,t.Zr);
     }
-    paintTile(t,col,sqShape);
+    if(col!==t.last){t.last=col;paintTile(t,col,sqShape);}   // sama värv: ruut on puhvris juba olemas
   }
+  buf.set(sbuf);
   hourDrop(now);
   g.putImageData(imgF,0,0);
 }

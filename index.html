@@ -6,7 +6,7 @@
 <title>Bitmap-meri</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 <button type="button" id="burger" aria-label="Salvestatud versioonid" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
@@ -92,6 +92,9 @@
       <label class="sl" for="hsl">Tund <input id="hsl" type="range" min="0" max="23" step="1"><output id="hout"></output></label>
     </span>
     <button type="button" id="soft" aria-pressed="true">Pehmed servad</button>
+    <label class="sl" for="slo">Aegluubis (ekraan 3) <input id="slo" type="range" min="0.2" max="1" step="0.1"><output id="slout"></output></label>
+    <button type="button" id="endFast" aria-pressed="true">Lõpp tavakiirusel (ekraan 3)</button>
+    <button type="button" id="fall3" aria-pressed="true">Tilk kukub terve tunni (ekraan 3)</button>
     <button type="button" id="hd3" aria-pressed="false">Kuupäeva tilgad (ekraan 3)</button>
     <span class="tinfo" id="simclock"></span>
   </div>
@@ -118,15 +121,15 @@
   </section>
 </main>
 <!-- Tavalised skriptid (mitte moodulid), et leht töötaks ka file:// kaudu Raspberry Pi peal. Järjekord on oluline. -->
-<script src="js/seaded.js?v=5"></script>
-<script src="js/abi.js?v=5"></script>
-<script src="js/varvid.js?v=5"></script>
-<script src="js/ekraan1.js?v=5"></script>
-<script src="js/ekraan2.js?v=5"></script>
-<script src="js/ekraan3.js?v=5"></script>
-<script src="js/tsukkel.js?v=5"></script>
-<script src="js/nupud.js?v=5"></script>
-<script src="js/versioonid.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/seaded.js?v=12"></script>
+<script src="js/abi.js?v=12"></script>
+<script src="js/varvid.js?v=12"></script>
+<script src="js/ekraan1.js?v=12"></script>
+<script src="js/ekraan2.js?v=12"></script>
+<script src="js/ekraan3.js?v=12"></script>
+<script src="js/tsukkel.js?v=12"></script>
+<script src="js/nupud.js?v=12"></script>
+<script src="js/versioonid.js?v=12"></script>
+<script src="js/main.js?v=12"></script>
 </body>
 </html>
